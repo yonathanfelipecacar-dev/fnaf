@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Guardia Nocturno: Terror</title>
+<style>
+  body { margin:0; background:black; color:white; font-family:sans-serif; overflow:hidden; }
+  #gameCanvas { background:black; display:block; margin:0 auto; }
+  .ui { position:absolute; top:10px; left:10px; }
+  .button { background:white; color:black; padding:5px 10px; margin:5px; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas" width="800" height="600"></canvas>
+<div class="ui">
+  <button class="button" onclick="toggleDoor('left')">Puerta Izquierda</button>
+  <button class="button" onclick="toggleDoor('right')">Puerta Derecha</button>
+  <button class="button" onclick="toggleLight()">Luz</button>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let energy = 100;
+let doorLeft = false;
+let doorRight = false;
+let lightOn = false;
+let night = 1;
+let gameOver = false;
+
+// Enemigos
+class Enemy {
+  constructor(name, speed) {
+    this.name = name;
+    this.speed = speed;
+    this.position = 0;
+    this.active = true;
+  }
+  move() {
+    if(this.active) {
+      this.position += this.speed * (Math.random() < 0.5 ? 0 : 1);
+      if(this.position > 5) this.position = 5;
+    }
+  }
+}
+let enemies = [
+  new Enemy("Animatrónico 1", 0.05),
+  new Enemy("Animatrónico 2", 0.03)
+];
+
+// Funciones de UI
+function toggleDoor(side){
+  if(side === 'left') doorLeft = !doorLeft;
+  if(side === 'right') doorRight = !doorRight;
+}
+function toggleLight(){ lightOn = !lightOn; }
+
+function drawUI(){
+  // Energía
+  ctx.fillStyle = 'red';
+  ctx.fillRect(20,20, energy*2,20);
+  // Puertas
+  ctx.fillStyle = doorLeft ? 'yellow' : 'white';
+  ctx.fillRect(50,100,100,400);
+  ctx.fillStyle = doorRight ? 'yellow' : 'white';
+  ctx.fillRect(650,100,100,400);
+  // Luz
+  ctx.fillStyle = lightOn ? 'yellow' : 'white';
+  ctx.beginPath();
+  ctx.arc(400,300,50,0,Math.PI*2);
+  ctx.fill();
+  // Texto
+  ctx.fillStyle='white';
+  ctx.font='30px sans-serif';
+  ctx.fillText(`Noche ${night}`, 350, 50);
+}
+
+function checkEnemyCollision(){
+  for(let e of enemies){
+    if(e.position >=5){
+      if((e.name==='Animatrónico 1' && !doorLeft) || 
+         (e.name==='Animatrónico 2' && !doorRight)){
+           gameOver = true;
+      }
+    }
+  }
+}
+
+// Bucle principal
+function gameLoop(){
+  if(gameOver){
+    ctx.fillStyle='red';
+    ctx.font='60px sans-serif';
+    ctx.fillText("GAME OVER", 250,300);
+    return;
+  }
+
+  ctx.clearRect(0,0,canvas.width, canvas.height);
+  drawUI();
+
+  // Mover enemigos
+  for(let e of enemies){ e.move(); }
+
+  // Reducir energía
+  energy -= (doorLeft + doorRight + lightOn) * 0.05;
+  if(energy<=0){ energy=0; gameOver=true; }
+
+  checkEnemyCollision();
+
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
